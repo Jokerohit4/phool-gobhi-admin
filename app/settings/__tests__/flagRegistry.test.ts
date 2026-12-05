@@ -23,27 +23,31 @@ describe('expected flag registry', () => {
   it('registers the six coach flags exactly as auth-service declares them', () => {
     const coach = EXPECTED_FLAGS.filter((f) => f.group === 'coach');
     expect(project(coach)).toEqual([
+      { name: 'coachingSessionConfirm', defaultEnabled: false, deps: [], clientKey: 'coachingSessionConfirmEnabled', group: 'coach' },
       { name: 'homeIntroduction', defaultEnabled: false, deps: [], clientKey: 'homeIntroductionEnabled', group: 'coach' },
       { name: 'weeklySummary', defaultEnabled: false, deps: [], clientKey: 'weeklySummaryEnabled', group: 'coach' },
       { name: 'selfLinkGym', defaultEnabled: false, deps: [], clientKey: 'selfLinkGymEnabled', group: 'coach' },
       { name: 'personaSwitch', defaultEnabled: false, deps: [], clientKey: 'personaSwitchEnabled', group: 'coach' },
       { name: 'referralHomeTrigger', defaultEnabled: false, deps: [], clientKey: 'referralHomeTriggerEnabled', group: 'coach' },
-      { name: 'coachAssistant', defaultEnabled: false, deps: [], clientKey: 'coachAssistantEnabled', group: 'coach' },
     ]);
   });
 
-  it('has 27 flags, unique names, and every dep names a known flag', () => {
+  it('has 26 flags, unique names, and every dep names a known flag', () => {
     const names = EXPECTED_FLAGS.map((f) => f.name);
-    expect(names).toHaveLength(27);
+    expect(names).toHaveLength(26);
     expect(new Set(names).size).toBe(names.length);
     for (const flag of EXPECTED_FLAGS) {
       for (const dep of flag.deps) expect(names, `${flag.name} depends on unknown ${dep}`).toContain(dep);
     }
   });
 
-  it('registers reportSubscription off by default with no dependencies', () => {
-    const flag = EXPECTED_FLAGS.find((f) => f.name === 'reportSubscription');
-    expect(flag).toEqual({ name: 'reportSubscription', defaultEnabled: false, deps: [], clientKey: 'reportSubscriptionEnabled', group: 'health' });
+  it('registers subscription offers off by default with separate family gates', () => {
+    const familyFlags = EXPECTED_FLAGS.filter((f) => f.name.startsWith('subscription'));
+    expect(project(familyFlags)).toEqual([
+      { name: 'subscriptionOffers', defaultEnabled: false, deps: [], clientKey: 'subscriptionOffersEnabled', group: 'subscriptions' },
+      { name: 'subscriptionMedical', defaultEnabled: false, deps: ['subscriptionOffers'], clientKey: 'subscriptionMedicalEnabled', group: 'subscriptions' },
+      { name: 'subscriptionWellness', defaultEnabled: false, deps: ['subscriptionOffers'], clientKey: 'subscriptionWellnessEnabled', group: 'subscriptions' },
+    ]);
   });
 
   it('no longer registers the retired coachJourney and healthVault flags, nor depends on them', () => {
@@ -71,12 +75,12 @@ describe('registryDrift', () => {
   it('reports flags an older auth-service does not serve yet', () => {
     const live = EXPECTED_FLAGS.filter((f) => f.group !== 'coach');
     expect(registryDrift(live).missing).toEqual([
+      'coachingSessionConfirm',
       'homeIntroduction',
       'weeklySummary',
       'selfLinkGym',
       'personaSwitch',
       'referralHomeTrigger',
-      'coachAssistant',
     ]);
   });
 
