@@ -15,9 +15,10 @@ import { ExpectedUpdatedAt } from '@/components/ui/ExpectedUpdatedAt';
 import { readUpdatedAt } from '@/lib/configConcurrency';
 import { socialEnabledFrom } from '@/lib/socialApi';
 
-const FLAG_GROUP_ORDER = ['exploration', 'training', 'health', 'gamification', 'social', 'onboarding', 'coach', 'ops'] as const;
+const FLAG_GROUP_ORDER = ['subscriptions', 'exploration', 'training', 'health', 'gamification', 'social', 'onboarding', 'coach', 'ops'] as const;
 
 const FLAG_GROUP_LABELS: Record<string, string> = {
+  subscriptions: 'Subscriptions',
   exploration: 'Exploration',
   training: 'Workout tracking',
   health: 'Health & metrics',

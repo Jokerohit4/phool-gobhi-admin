@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 //
 // The historical bug is in this file's own comments: the action used to
 // rebuild `features` from the form alone, so any flag the form did not render
-// was dropped on every save. healthPersonalisation and recapSharing were reset
+// was dropped on every save. subscriptionOffers and recapSharing were reset
 // that way, repeatedly. It failed SAFE (auth-service defaults them false) so
 // nobody noticed for months - a feature quietly switching itself off is exactly
 // the kind of failure that gets discovered by a user, not by monitoring.
@@ -29,36 +29,35 @@ vi.mock('@/app/settings/flagRegistry', () => ({
 
 const { updateFeatureFlagsAction, updateAppVersionConfigAction } = await import('../actions');
 
-// The real registry, as auth-service serves it: 27 flags,
+// The real registry, as auth-service serves it: 26 flags,
 // only referral defaulting on, and fhirExport deliberately clientKey: null (a
 // query-parameter branch on an existing route with no app surface to gate).
 const REGISTRY = [
+  { name: 'subscriptionOffers', clientKey: 'subscriptionOffersEnabled', group: 'subscriptions', deps: [] },
+  { name: 'subscriptionMedical', clientKey: 'subscriptionMedicalEnabled', group: 'subscriptions', deps: ['subscriptionOffers'] },
+  { name: 'subscriptionWellness', clientKey: 'subscriptionWellnessEnabled', group: 'subscriptions', deps: ['subscriptionOffers'] },
+  { name: 'modelTrainingConsent', clientKey: 'modelTrainingConsentEnabled', group: 'health', deps: [] },
+  { name: 'firstLogPrompt', clientKey: 'firstLogPromptEnabled', group: 'onboarding', deps: [] },
+  { name: 'planCoveredBooking', clientKey: 'planCoveredBookingEnabled', group: 'subscriptions', deps: [] },
+  { name: 'coachingSessionConfirm', clientKey: 'coachingSessionConfirmEnabled', group: 'coach', deps: [] },
   { name: 'exploreFoodFinds', clientKey: 'exploreFoodFindsEnabled', group: 'exploration', deps: [] },
-  { name: 'workoutTracking', clientKey: 'workoutTrackingEnabled', group: 'training', deps: [] },
-  { name: 'healthMetrics', clientKey: 'healthMetricsEnabled', group: 'health', deps: ['workoutTracking'] },
-  { name: 'healthLedger', clientKey: 'healthLedgerEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'foodPhotoLogging', clientKey: 'foodPhotoLoggingEnabled', group: 'health', deps: ['healthLedger'] },
-  { name: 'healthPersonalisation', clientKey: 'healthPersonalisationEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'recapSharing', clientKey: 'recapSharingEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'fitnessAssistant', clientKey: 'fitnessAssistantEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'runTracker', clientKey: 'runTrackerEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'cycleTracking', clientKey: 'cycleTrackingEnabled', group: 'health', deps: ['healthMetrics'] },
-  { name: 'fhirExport', clientKey: null, group: 'health', deps: ['healthMetrics'] },
-  { name: 'reportSubscription', clientKey: 'reportSubscriptionEnabled', group: 'health', deps: [] },
+  { name: 'foodPhotoLogging', clientKey: 'foodPhotoLoggingEnabled', group: 'health', deps: [] },
+  { name: 'recapSharing', clientKey: 'recapSharingEnabled', group: 'health', deps: [] },
+  { name: 'runTracker', clientKey: 'runTrackerEnabled', group: 'health', deps: [] },
+  { name: 'cycleTracking', clientKey: 'cycleTrackingEnabled', group: 'health', deps: [] },
+  { name: 'fhirExport', clientKey: null, group: 'health', deps: [] },
   { name: 'badges', clientKey: 'badgesEnabled', group: 'gamification', deps: [] },
   { name: 'streaksCoins', clientKey: 'streaksCoinsEnabled', group: 'gamification', deps: [] },
   { name: 'challenges', clientKey: 'challengesEnabled', group: 'gamification', deps: [] },
   { name: 'buddyPairedStreaks', clientKey: 'buddyPairedStreaksEnabled', group: 'gamification', deps: [] },
   { name: 'buddy', clientKey: 'buddyEnabled', group: 'social', deps: [] },
   { name: 'referral', clientKey: 'referralEnabled', group: 'social', deps: [] },
-  { name: 'brandedOnboarding', clientKey: 'brandedOnboardingEnabled', group: 'onboarding', deps: [] },
-  { name: 'homeTrackHome', clientKey: 'homeTrackHomeEnabled', group: 'onboarding', deps: ['workoutTracking'] },
+  { name: 'homeTrackHome', clientKey: 'homeTrackHomeEnabled', group: 'onboarding', deps: [] },
   { name: 'homeIntroduction', clientKey: 'homeIntroductionEnabled', group: 'coach', deps: [] },
   { name: 'weeklySummary', clientKey: 'weeklySummaryEnabled', group: 'coach', deps: [] },
   { name: 'selfLinkGym', clientKey: 'selfLinkGymEnabled', group: 'coach', deps: [] },
   { name: 'personaSwitch', clientKey: 'personaSwitchEnabled', group: 'coach', deps: [] },
   { name: 'referralHomeTrigger', clientKey: 'referralHomeTriggerEnabled', group: 'coach', deps: [] },
-  { name: 'coachAssistant', clientKey: 'coachAssistantEnabled', group: 'coach', deps: [] },
   { name: 'nonPartnerAttendance', clientKey: 'nonPartnerAttendanceEnabled', group: 'ops', deps: [] },
 ].map((f) => ({
   ...f,
@@ -72,12 +71,12 @@ const REGISTRY = [
 
 // A stored blob with a deliberately uneven mix, because a round trip that only
 // ever sees uniform values cannot distinguish "preserved" from "reset to
-// default". healthPersonalisation and recapSharing are on here specifically:
+// default". subscriptionOffers and recapSharing are on here specifically:
 // they are the two the old form-only rebuild used to wipe.
 const STORED_ON = new Set([
   'buddy',
   'referral',
-  'healthPersonalisation',
+  'subscriptionOffers',
   'recapSharing',
   'badges',
   'runTracker',
